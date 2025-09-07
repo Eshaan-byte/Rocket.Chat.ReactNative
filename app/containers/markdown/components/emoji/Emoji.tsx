@@ -1,12 +1,11 @@
 import React, { useContext } from 'react';
-import { Text, useWindowDimensions } from 'react-native';
+import { Text } from 'react-native';
 import { Emoji as EmojiProps } from '@rocket.chat/message-parser';
 
 import Plain from '../Plain';
-import useShortnameToUnicode from '../../../../lib/hooks/useShortnameToUnicode';
 import { useTheme } from '../../../../theme';
 import styles from '../../styles';
-import CustomEmoji from '../../../EmojiPicker/CustomEmoji';
+import EmojiComponent from '../../../../components/Emoji';
 import MarkdownContext from '../../contexts/MarkdownContext';
 import { useAppSelector } from '../../../../lib/hooks';
 import { getUserSelector } from '../../../../selectors/login';
@@ -35,53 +34,48 @@ function getEmojiToken(block: EmojiProps, isAvatar: boolean) {
 const Emoji = ({ block, isBigEmoji, style = {}, index, isAvatar = false }: IEmojiProps) => {
 	const { colors } = useTheme();
 	const { getCustomEmoji } = useContext(MarkdownContext);
-	const { fontScale } = useWindowDimensions();
 	const { fontScaleLimited } = useResponsiveLayout();
-	const { formatShortnameToUnicode } = useShortnameToUnicode();
 	const spaceLeft = index && index > 0 ? ' ' : '';
-	const convertAsciiEmoji = useAppSelector(state => getUserSelector(state)?.settings?.preferences?.convertAsciiEmoji);
+	const convertAsciiEmoji = useAppSelector((state: any) => getUserSelector(state)?.settings?.preferences?.convertAsciiEmoji);
 
 	if ('unicode' in block) {
 		return <Text style={[{ color: colors.fontDefault }, isBigEmoji ? styles.textBig : styles.text]}>{block.unicode}</Text>;
 	}
 
 	const emojiToken = getEmojiToken(block, isAvatar);
-	const emojiUnicode = formatShortnameToUnicode(emojiToken);
-	const emoji = getCustomEmoji?.(block.value?.value.replace(/\:/g, ''));
 	const isAsciiEmoji = !!block?.shortCode && block.value?.value !== block?.shortCode;
 	const displayAsciiEmoji = !convertAsciiEmoji && isAsciiEmoji && !!block.value;
-	const customEmojiSize = {
-		width: 15 * fontScale,
-		height: 15 * fontScale
-	};
 
-	const customEmojiBigSize = {
-		width: 30 * fontScale,
-		height: 30 * fontScale
-	};
-
-	const avatarStyle = {
+	const avatarStyle = isAvatar ? {
 		fontSize: 30 * fontScaleLimited,
 		lineHeight: 30 * fontScaleLimited,
-		textAlign: 'center',
-		textAlignVertical: 'center'
-	};
+		textAlign: 'center' as const,
+		textAlignVertical: 'center' as const
+	} : {};
 
-	if (emoji) {
-		return <CustomEmoji style={[isBigEmoji ? customEmojiBigSize : customEmojiSize, style]} emoji={emoji} />;
+	const emojiSize = isBigEmoji ? 30 : 15;
+
+	if (displayAsciiEmoji && block.value) {
+		return (
+			<Text style={[{ color: colors.fontDefault }, isBigEmoji ? styles.textBig : styles.text, style]}>
+				{spaceLeft}
+				<Plain value={block.value.value} />
+			</Text>
+		);
 	}
 
 	return (
-		<Text
-			style={[
-				{ color: colors.fontDefault },
-				isBigEmoji && emojiToken !== emojiUnicode ? styles.textBig : styles.text,
-				style,
-				isAvatar && avatarStyle
-			]}>
-			{spaceLeft}
-			{displayAsciiEmoji ? <Plain value={block.value!.value} /> : emojiUnicode}
-		</Text>
+		<>
+			{spaceLeft ? <Text>{spaceLeft}</Text> : null}
+			<EmojiComponent
+				emoji={emojiToken}
+				type="auto"
+				getCustomEmoji={getCustomEmoji}
+				convertAsciiEmoji={convertAsciiEmoji}
+				size={emojiSize}
+				style={[style, avatarStyle]}
+			/>
+		</>
 	);
 };
 

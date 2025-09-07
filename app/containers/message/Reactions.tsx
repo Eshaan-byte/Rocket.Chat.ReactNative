@@ -4,7 +4,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import Touchable from './Touchable';
 import { CustomIcon } from '../CustomIcon';
 import styles from './styles';
-import Emoji from './Emoji';
+import EmojiComponent from '../../components/Emoji';
 import { BUTTON_HIT_SLOP } from './utils';
 import { themes } from '../../lib/constants';
 import { TSupportedThemes, useTheme } from '../../theme';
@@ -66,11 +66,11 @@ const Reaction = React.memo(({ reaction, getCustomEmoji, theme }: IMessageReacti
 					styles.reactionContainer,
 					{ borderColor: reacted ? themes[theme].badgeBackgroundLevel2 : themes[theme].strokeLight, height }
 				]}>
-				<Emoji
-					content={reaction.emoji}
-					standardEmojiStyle={styles.reactionEmoji}
-					customEmojiStyle={styles.reactionCustomEmoji}
+				<EmojiComponent
+					emoji={reaction.emoji}
+					type="auto"
 					getCustomEmoji={getCustomEmoji}
+					style={getCustomEmoji(reaction.emoji.replace(/^:|:$/g, '')) ? styles.reactionCustomEmoji : styles.reactionEmoji}
 				/>
 				<Text style={[styles.reactionCount, { color: themes[theme].badgeBackgroundLevel2 }]}>{reaction.usernames.length}</Text>
 			</View>
